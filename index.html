@@ -3,16 +3,13 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>منصة Web GIS متعددة الطبقات — GitHub Pages (النسخة النهائية)</title>
+  <title>خريطة تفاعلية متعددة الطبقات — GitHub Pages</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <script src="https://unpkg.com/papaparse@5.4.1/papaparse.min.js"></script>
   <style>
     :root {
       --navy: #0f2744;
-      --navy-2: #163a5f;
       --teal: #0d9488;
-      --teal-dark: #0f766e;
-      --amber: #d97706;
       --bg: #f1f5f9;
       --card: #ffffff;
       --border: #cbd5e1;
@@ -29,7 +26,7 @@
       flex-direction: column;
     }
     header {
-      background: linear-gradient(135deg, var(--navy), var(--navy-2));
+      background: linear-gradient(135deg, #0b1e36, #133b5c);
       color: #fff;
       padding: 12px 20px;
       border-bottom: 3px solid var(--teal);
@@ -39,24 +36,24 @@
       gap: 12px;
       flex-wrap: wrap;
     }
-    header h1 { font-size: 1.12rem; font-weight: 700; }
-    header p { font-size: 0.79rem; color: #cbd5e1; margin-top: 2px; }
+    header h1 { font-size: 1.15rem; }
+    header p { font-size: 0.8rem; color: #cbd5e1; }
     .refresh-btn {
       background: var(--teal);
       color: #fff;
       border: none;
-      padding: 8px 15px;
+      padding: 7px 14px;
       border-radius: 8px;
       font-weight: 700;
       cursor: pointer;
       font-size: 0.84rem;
-      transition: background 0.15s ease;
     }
-    .refresh-btn:hover { background: var(--teal-dark); }
+    .refresh-btn:hover { background: #0f766e; }
+
     .layout {
       flex: 1;
       display: grid;
-      grid-template-columns: 345px 1fr;
+      grid-template-columns: 310px 1fr;
       min-height: 0;
     }
     .panel {
@@ -69,7 +66,7 @@
       gap: 12px;
     }
     .panel h2 {
-      font-size: 0.95rem;
+      font-size: 0.96rem;
       color: var(--navy);
       border-bottom: 2px solid #e2e8f0;
       padding-bottom: 6px;
@@ -94,17 +91,16 @@
       align-items: center;
       gap: 7px;
       font-weight: 700;
-      font-size: 0.87rem;
+      font-size: 0.88rem;
       cursor: pointer;
     }
     .layer-badge {
       font-size: 0.68rem;
-      padding: 2px 8px;
+      padding: 2px 7px;
       border-radius: 999px;
       background: #e0f2fe;
       color: #0369a1;
       font-weight: 700;
-      white-space: nowrap;
     }
     .opacity-row {
       display: flex;
@@ -118,44 +114,11 @@
       accent-color: var(--teal);
       cursor: pointer;
     }
-    .measure-box {
-      border: 1px solid #fde68a;
-      background: #fffbeb;
-      border-radius: 10px;
-      padding: 10px 12px;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-    .measure-box select, .measure-box button {
-      width: 100%;
-      padding: 6px 8px;
-      border-radius: 7px;
-      border: 1px solid #cbd5e1;
-      font-size: 0.82rem;
-    }
-    .measure-box button {
-      background: var(--amber);
-      color: #fff;
-      border: none;
-      font-weight: 700;
-      cursor: pointer;
-    }
-    .measure-box button:hover { background: #b45309; }
-    .measure-result {
-      font-size: 0.8rem;
-      color: var(--text);
-      background: #fff;
-      border: 1px solid #fcd34d;
-      border-radius: 8px;
-      padding: 8px;
-      line-height: 1.55;
-    }
     .status-box {
       background: #0f172a;
       color: #86efac;
       font-family: Consolas, monospace;
-      font-size: 0.75rem;
+      font-size: 0.76rem;
       padding: 10px;
       border-radius: 8px;
       line-height: 1.55;
@@ -164,17 +127,17 @@
       white-space: pre-wrap;
     }
     #map { width: 100%; height: 100%; z-index: 1; }
-    @media (max-width: 860px) {
+    @media (max-width: 820px) {
       .layout { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
-      .panel { max-height: 46vh; border-left: none; border-bottom: 1px solid var(--border); }
+      .panel { max-height: 40vh; border-left: none; border-bottom: 1px solid var(--border); }
     }
   </style>
 </head>
 <body>
   <header>
     <div>
-      <h1>خريطة متعددة الطبقات + أركان الكلية وحساب المسافات — GitHub Pages</h1>
-      <p>طبقات مستقلة داخل <b>data/</b> • تحكم بالتشغيل والشفافية • ربط CSV الوصفي والمكاني • تحديث حي</p>
+      <h1>خريطة متعددة الطبقات (GeoJSON + CSV) — GitHub Pages</h1>
+      <p>كل طبقة في ملف مستقل داخل مجلد <b>data/</b> • تحكم بالتشغيل والشفافية وتحديث البيانات الحي</p>
     </div>
     <button class="refresh-btn" onclick="loadAllLayers()">↻ تحديث البيانات من GitHub</button>
   </header>
@@ -183,16 +146,6 @@
     <aside class="panel">
       <h2>إدارة الطبقات والشفافية</h2>
       <div id="layers-list"></div>
-
-      <h2>حساب المسافة إلى أركان الكلية</h2>
-      <div class="measure-box">
-        <label style="font-size:0.8rem;font-weight:700;">اختر نقطة مرجعية (مركز أو بلاغ):</label>
-        <select id="origin-select"></select>
-        <label style="font-size:0.8rem;font-weight:700;">اختر ركن الكلية الهدف:</label>
-        <select id="corner-select"></select>
-        <button onclick="calculateDistanceToCorner()">📏 حساب المسافة ورسم خط الوصول</button>
-        <div id="measure-output" class="measure-result">اختر نقطة وركناً ثم اضغط الحساب لعرض المسافة (متر / كم) على الخريطة.</div>
-      </div>
 
       <h2>سجل الاتصال (Live Status)</h2>
       <div id="status-log" class="status-box">جاري تهيئة الخريطة...</div>
@@ -203,7 +156,8 @@
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script>
-    const map = L.map('map').setView([24.782, 46.848], 13);
+    // 1. إعداد الخريطة الأساسية
+    const map = L.map('map').setView([24.7565, 46.8120], 12);
 
     const esriStreets = L.tileLayer(
       'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
@@ -221,10 +175,8 @@
       { collapsed: true }
     ).addTo(map);
 
+    // 2. مخزن الطبقات البرمجية لتسهيل الإضافة والإلغاء وتغيير الشفافية
     const layerRegistry = {};
-    let originCandidates = [];
-    let cornerCandidates = [];
-    let distanceLineLayer = null;
 
     function logMsg(msg) {
       const box = document.getElementById('status-log');
@@ -232,88 +184,23 @@
       box.scrollTop = box.scrollHeight;
     }
 
-    function haversineMeters(lat1, lon1, lat2, lon2) {
-      const R = 6371000;
-      const toRad = d => d * Math.PI / 180;
-      const dLat = toRad(lat2 - lat1);
-      const dLon = toRad(lon2 - lon1);
-      const a = Math.sin(dLat / 2) ** 2 +
-                Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
-      return 2 * R * Math.asin(Math.sqrt(a));
-    }
-
-    function populateSelectors() {
-      const originSel = document.getElementById('origin-select');
-      const cornerSel = document.getElementById('corner-select');
-      originSel.innerHTML = '';
-      cornerSel.innerHTML = '';
-
-      originCandidates.forEach((pt, idx) => {
-        const opt = document.createElement('option');
-        opt.value = idx;
-        opt.textContent = pt.label;
-        originSel.appendChild(opt);
-      });
-
-      cornerCandidates.forEach((c, idx) => {
-        const opt = document.createElement('option');
-        opt.value = idx;
-        opt.textContent = c.label + ' (' + c.lat.toFixed(5) + ', ' + c.lon.toFixed(5) + ')';
-        cornerSel.appendChild(opt);
-      });
-    }
-
-    function calculateDistanceToCorner() {
-      const oIdx = parseInt(document.getElementById('origin-select').value, 10);
-      const cIdx = parseInt(document.getElementById('corner-select').value, 10);
-      const origin = originCandidates[oIdx];
-      const corner = cornerCandidates[cIdx];
-      const out = document.getElementById('measure-output');
-
-      if (!origin || !corner) {
-        out.textContent = 'تأكد من تحميل نقاط المرجع وأركان الكلية أولاً.';
-        return;
-      }
-
-      const distM = haversineMeters(origin.lat, origin.lon, corner.lat, corner.lon);
-      const distKm = distM / 1000;
-
-      if (distanceLineLayer && map.hasLayer(distanceLineLayer)) {
-        map.removeLayer(distanceLineLayer);
-      }
-
-      distanceLineLayer = L.polyline(
-        [[origin.lat, origin.lon], [corner.lat, corner.lon]],
-        { color: '#dc2626', weight: 3, dashArray: '6, 6' }
-      ).addTo(map);
-
-      distanceLineLayer.bindPopup(
-        '<b>المسافة المحسوبة</b><br>من: ' + origin.label + '<br>إلى: ' + corner.label +
-        '<br>المسافة: <b>' + distM.toFixed(1) + ' م</b> (' + distKm.toFixed(3) + ' كم)'
-      ).openPopup();
-
-      map.fitBounds(distanceLineLayer.getBounds().pad(0.25));
-
-      out.innerHTML =
-        '<b>من:</b> ' + origin.label + '<br>' +
-        '<b>إلى:</b> ' + corner.label + '<br>' +
-        '<b>المسافة:</b> ' + distM.toFixed(1) + ' م (' + distKm.toFixed(3) + ' كم)';
-    }
-
+    // تطبيق الشفافية على أي طبقة (نقاط أو مضلعات)
     function applyOpacity(layerId, value) {
       const entry = layerRegistry[layerId];
       if (!entry || !entry.leafletLayer) return;
       const op = parseFloat(value);
       entry.opacity = op;
+
       entry.leafletLayer.eachLayer(function(sub) {
         if (sub.setStyle) {
-          sub.setStyle({ opacity: op, fillOpacity: Math.max(0.08, op * 0.55) });
+          sub.setStyle({ opacity: op, fillOpacity: Math.max(0.08, op * 0.65) });
         } else if (sub.setOpacity) {
           sub.setOpacity(op);
         }
       });
     }
 
+    // إضافة أو إلغاء الطبقة من الخريطة
     function toggleLayer(layerId, isChecked) {
       const entry = layerRegistry[layerId];
       if (!entry || !entry.leafletLayer) return;
@@ -325,6 +212,7 @@
       }
     }
 
+    // إنشاء بطاقة تحكم للطبقة داخل اللوحة الجانبية
     function renderLayerControls() {
       const container = document.getElementById('layers-list');
       container.innerHTML = '';
@@ -351,25 +239,26 @@
       });
     }
 
+    // 3. دالة تحميل جميع الطبقات المستقلة من مجلد data/ (مع كسر الكاش ?t=...)
     async function loadAllLayers() {
       const statusBox = document.getElementById('status-log');
       statusBox.textContent = '> بدء جلب الطبقات من data/...';
       const cacheBust = '?t=' + Date.now();
 
-      originCandidates = [];
-      cornerCandidates = [];
-
+      // إزالة الطبقات القديمة قبل إعادة التحميل
       Object.values(layerRegistry).forEach(entry => {
         if (entry.leafletLayer && map.hasLayer(entry.leafletLayer)) {
           map.removeLayer(entry.leafletLayer);
         }
       });
 
+      // (أ) قراءة ملف CSV الوصفي وربطه بطبقة المراكز عبر id
       const metadataMap = {};
       try {
         const metaRes = await fetch('data/centers_metadata.csv' + cacheBust);
         if (metaRes.ok) {
-          const parsedMeta = Papa.parse(await metaRes.text(), { header: true, skipEmptyLines: true }).data;
+          const metaText = await metaRes.text();
+          const parsedMeta = Papa.parse(metaText, { header: true, skipEmptyLines: true }).data;
           parsedMeta.forEach(row => { metadataMap[row.id] = row; });
           logMsg('✓ 200 OK: centers_metadata.csv (' + parsedMeta.length + ' صف)');
         }
@@ -377,35 +266,7 @@
         logMsg('! تعذر قراءة CSV الوصفي');
       }
 
-      try {
-        const r = await fetch('data/college_corners.geojson' + cacheBust);
-        if (!r.ok) throw new Error(r.status);
-        const geo = await r.json();
-        const group = L.layerGroup();
-
-        L.geoJSON(geo, {
-          style: { color: '#b45309', weight: 2.5, fillColor: '#f59e0b', fillOpacity: 0.22 },
-          onEachFeature: (f, ly) => ly.bindPopup('<b>' + f.properties.name + '</b><br>' + f.properties.notes)
-        }).addTo(group);
-
-        const ring = geo.features[0].geometry.coordinates[0];
-        ring.slice(0, -1).forEach((pt, i) => {
-          const lon = pt[0], lat = pt[1];
-          const label = 'ركن الكلية ' + (i + 1);
-          cornerCandidates.push({ label, lat, lon });
-          L.circleMarker([lat, lon], {
-            radius: 7, fillColor: '#d97706', color: '#ffffff', weight: 2, fillOpacity: 0.95
-          }).bindPopup('<b>' + label + '</b><br>Lat: ' + lat + '<br>Lon: ' + lon).addTo(group);
-        });
-
-        group.addTo(map);
-        layerRegistry['college'] = { title: 'أركان ونطاق الكلية', format: 'GeoJSON', opacity: 0.85, visible: true, leafletLayer: group };
-        applyOpacity('college', 0.85);
-        logMsg('✓ 200 OK: college_corners.geojson (' + cornerCandidates.length + ' أركان)');
-      } catch (e) {
-        logMsg('× خطأ college_corners.geojson: ' + e.message);
-      }
-
+      // (ب) طبقة 1: المراكز (GeoJSON) + دمج بيانات CSV الوصفية
       try {
         const r = await fetch('data/centers.geojson' + cacheBust);
         if (!r.ok) throw new Error(r.status);
@@ -417,8 +278,6 @@
           onEachFeature: (f, ly) => {
             const p = f.properties;
             const m = metadataMap[p.id] || {};
-            const coords = f.geometry.coordinates;
-            originCandidates.push({ label: 'مركز: ' + p.name, lat: coords[1], lon: coords[0] });
             ly.bindPopup(
               '<b>' + p.name + '</b><br>' +
               'القطاع: ' + p.sector + '<br>' +
@@ -434,6 +293,7 @@
         logMsg('× خطأ centers.geojson: ' + e.message);
       }
 
+      // (ج) طبقة 2: نطاقات التغطية (GeoJSON Polygons)
       try {
         const r = await fetch('data/zones.geojson' + cacheBust);
         if (!r.ok) throw new Error(r.status);
@@ -449,16 +309,17 @@
         logMsg('× خطأ zones.geojson: ' + e.message);
       }
 
+      // (د) طبقة 3: البلاغات المكانية من ملف CSV مباشرة (lat, lon)
       try {
         const r = await fetch('data/incidents_spatial.csv' + cacheBust);
         if (!r.ok) throw new Error(r.status);
-        const rows = Papa.parse(await r.text(), { header: true, skipEmptyLines: true }).data;
+        const csvText = await r.text();
+        const rows = Papa.parse(csvText, { header: true, skipEmptyLines: true }).data;
         const group = L.layerGroup();
         rows.forEach(row => {
           const lat = parseFloat(row.lat);
           const lon = parseFloat(row.lon);
           if (isNaN(lat) || isNaN(lon)) return;
-          originCandidates.push({ label: 'بلاغ: ' + row.name, lat, lon });
           const color = row.priority === 'عاجل' ? '#dc2626' : row.priority === 'متوسط' ? '#f59e0b' : '#16a34a';
           L.circleMarker([lat, lon], { radius: 8, fillColor: color, color: '#fff', weight: 2, fillOpacity: 0.9 })
             .bindPopup('<b>' + row.name + '</b><br>الأولوية: ' + row.priority + '<br>ملاحظة: ' + row.note)
@@ -472,7 +333,6 @@
       }
 
       renderLayerControls();
-      populateSelectors();
     }
 
     loadAllLayers();
